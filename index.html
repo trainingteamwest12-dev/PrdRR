@@ -1474,7 +1474,6 @@ if(tryRestoreSession()){
     {drums:50, vol:1000}
   ];
 
-  // Format per slab: [Loyalty, SellOut, ValueToken, Total]
   const EARNINGS_DATA = {
     long_life_15: {
       bName: "Wcoat LongLife 15", aName: "Apex Ultima Protek Duralife", oName: "One True Vision",
@@ -1556,7 +1555,27 @@ if(tryRestoreSession()){
     }
   };
 
-  function fmt(n){ return "₹" + Number(n).toLocaleString("en-IN"); }
+  function fmt(n){ return "\u20B9" + Number(n).toLocaleString("en-IN"); }
+
+  function makeRow(label, vals, isBerger){
+    const tr = document.createElement("tr");
+    if(isBerger) tr.className = "berger-row";
+    const td0 = document.createElement("td");
+    td0.textContent = label;
+    tr.appendChild(td0);
+    vals.forEach(function(v, i){
+      const td = document.createElement("td");
+      if(i === 3 && !isBerger){
+        const b = document.createElement("b");
+        b.textContent = fmt(v);
+        td.appendChild(b);
+      } else {
+        td.textContent = fmt(v);
+      }
+      tr.appendChild(td);
+    });
+    return tr;
+  }
 
   window.renderEarningsSlab = function(key, idx){
     const d = EARNINGS_DATA[key];
@@ -1568,62 +1587,70 @@ if(tryRestoreSession()){
 
     let edgeMsg = "";
     if(diffA > 0 && diffO > 0){
-      edgeMsg = `Berger Advantage: +${fmt(diffA)} more than Asian & +${fmt(diffO)} more than Opus`;
+      edgeMsg = "Berger Advantage: +" + fmt(diffA) + " more than Asian & +" + fmt(diffO) + " more than Opus";
     } else if(diffA > 0){
-      edgeMsg = `Berger Advantage: +${fmt(diffA)} more than Asian`;
+      edgeMsg = "Berger Advantage: +" + fmt(diffA) + " more than Asian";
     } else if(diffO > 0){
-      edgeMsg = `Berger Advantage: +${fmt(diffO)} more than Opus`;
+      edgeMsg = "Berger Advantage: +" + fmt(diffO) + " more than Opus";
     }
 
-    const btns = SLABS.map((sl, i) =>
-      `<button type="button" class="slab-btn${i===idx?' active':''}" onclick="renderEarningsSlab('${key}',${i})">${sl.drums} Drum${sl.drums>1?'s':''}</button>`
-    ).join("");
+    container.innerHTML = "";
+    const title = document.createElement("div");
+    title.className = "section-title";
+    title.textContent = "Dealer Earnings Comparison (20L Drums)";
+    container.appendChild(title);
 
-    container.innerHTML = `
-      <div class="section-title">Dealer Earnings Comparison (20L Drums)</div>
-      <div class="earn-box">
-        <div class="earn-head">
-          <span style="font-size:12px;font-weight:700;color:var(--muted);">Select Drum Slab:</span>
-          <span class="earn-vol">Volume: ${s.vol} Ltrs (${s.drums} × 20L)</span>
-        </div>
-        <div class="slab-bar">${btns}</div>
-        <div class="table-wrap">
-          <table class="earn-table">
-            <thead>
-              <tr>
-                <th>Brand / Product</th>
-                <th>Loyalty</th>
-                <th>Sell Out</th>
-                <th>Value Token</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="berger-row">
-                <td>Berger · ${d.bName}</td>
-                <td>${fmt(b[0])}</td>
-                <td>${fmt(b[1])}</td>
-                <td>${fmt(b[2])}</td>
-                <td>${fmt(b[3])}</td>
-              </tr>
-              <tr>
-                <td>Asian · ${d.aName}</td>
-                <td>${fmt(a[0])}</td>
-                <td>${fmt(a[1])}</td>
-                <td>${fmt(a[2])}</td>
-                <td><b>${fmt(a[3])}</b></td>
-              </tr>
-              <tr>
-Use code with caution.
-Opus · ${d.oName}
-${fmt(o)}
-${fmt(o)}
-${fmt(o)}
-${fmt(o)}
-${edgeMsg ? <div class="earn-edge">💰 ${edgeMsg}</div> : ''}
-* Annual Scheme and Consistency Bonus Extra
+    const box = document.createElement("div");
+    box.className = "earn-box";
 
-`;
+    const head = document.createElement("div");
+    head.className = "earn-head";
+    head.innerHTML = '<span style="font-size:12px;font-weight:700;color:var(--muted);">Select Drum Slab:</span>'
+      + '<span class="earn-vol">Volume: ' + s.vol + ' Ltrs (' + s.drums + ' \u00D7 20L)</span>';
+    box.appendChild(head);
+
+    const bar = document.createElement("div");
+    bar.className = "slab-bar";
+    SLABS.forEach(function(sl, i){
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "slab-btn" + (i === idx ? " active" : "");
+      btn.textContent = sl.drums + (sl.drums > 1 ? " Drums" : " Drum");
+btn.onclick = function(){ renderEarningsSlab(key, i); };
+bar.appendChild(btn);
+});
+box.appendChild(bar);
+const wrap = document.createElement("div");
+wrap.className = "table-wrap";
+const tbl = document.createElement("table");
+tbl.className = "earn-table";
+const thead = document.createElement("thead");
+const htr = document.createElement("tr");
+["Brand / Product", "Loyalty", "Sell Out", "Value Token", "Total"].forEach(function(h){
+const th = document.createElement("th");
+th.textContent = h;
+htr.appendChild(th);
+});
+thead.appendChild(htr);
+tbl.appendChild(thead);
+const tbody = document.createElement("tbody");
+tbody.appendChild(makeRow("Berger \u00B7 " + d.bName, b, true));
+tbody.appendChild(makeRow("Asian \u00B7 " + d.aName, a, false));
+tbody.appendChild(makeRow("Opus \u00B7 " + d.oName, o, false));
+tbl.appendChild(tbody);
+wrap.appendChild(tbl);
+box.appendChild(wrap);
+if(edgeMsg){
+const edge = document.createElement("div");
+edge.className = "earn-edge";
+edge.textContent = edgeMsg;
+box.appendChild(edge);
+}
+const note = document.createElement("div");
+note.className = "earn-note";
+note.textContent = "* Annual Scheme and Consistency Bonus Extra";
+box.appendChild(note);
+container.appendChild(box);
 };
 const origOpenProduct = window.openProduct;
 window.openProduct = function(key){
