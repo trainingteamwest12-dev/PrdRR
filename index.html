@@ -1446,5 +1446,198 @@ if(tryRestoreSession()){
   suppressPush = false;
 }
 </script>
+<!-- ============ EMULSION EARNINGS COMPARISON ADD-ON ============ -->
+<style>
+  .earn-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px;box-shadow:0 1px 4px rgba(15,42,74,0.05);}
+  .earn-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+  .earn-vol{font-size:11.5px;font-weight:700;color:var(--berger-navy);background:#eef3f9;padding:4px 9px;border-radius:6px;}
+  .slab-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+  .slab-btn{flex:1;min-width:54px;padding:8px 6px;border:1.5px solid var(--line);border-radius:8px;background:#fcfbf9;color:var(--berger-navy);font-size:12px;font-weight:700;cursor:pointer;text-align:center;}
+  .slab-btn.active{background:var(--berger-navy);color:#fff;border-color:var(--berger-navy);}
+  .earn-table{width:100%;min-width:320px;border-collapse:collapse;font-size:12.5px;}
+  .earn-table th{background:var(--berger-navy);color:#fff;padding:8px 10px;text-align:right;font-size:11px;text-transform:uppercase;}
+  .earn-table th:first-child{text-align:left;}
+  .earn-table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;}
+  .earn-table td:first-child{text-align:left;font-weight:700;color:var(--berger-navy);}
+  .earn-table tr.berger-row td{background:var(--accent-tint);font-weight:700;color:var(--ink);}
+  .earn-table tr.berger-row td:first-child{color:var(--berger-red);}
+  .earn-edge{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--hi-bg);border:1px solid var(--hi-bd);color:#173d2a;font-size:12px;font-weight:600;}
+  .earn-note{margin-top:8px;font-size:11px;color:#7a3d00;background:#fff8ec;border:1px dashed var(--warn-bd);border-radius:6px;padding:6px 9px;font-weight:600;}
+</style>
+<script>
+(function(){
+  const SLABS = [
+    {drums:1, vol:20},
+    {drums:5, vol:100},
+    {drums:10, vol:200},
+    {drums:25, vol:500},
+    {drums:50, vol:1000}
+  ];
+
+  // Format per slab: [Loyalty, SellOut, ValueToken, Total]
+  const EARNINGS_DATA = {
+    long_life_15: {
+      bName: "Wcoat LongLife 15", aName: "Apex Ultima Protek Duralife", oName: "One True Vision",
+      b: [[300,400,100,800],[1500,3000,500,5000],[3000,5000,1000,9000],[7500,11000,2500,21000],[15000,17000,5000,37000]],
+      a: [[250,0,0,250],[1250,0,0,1250],[2500,0,0,2500],[8250,0,0,8250],[20000,0,0,20000]],
+      o: [[400,0,100,500],[2000,400,500,2900],[4000,1175,1000,6175],[10000,2675,2500,15175],[20000,7275,5000,32275]]
+    },
+    long_life_10: {
+      bName: "Wcoat LongLife 10", aName: "Apex Ultima Protek", oName: "One True Life",
+      b: [[300,400,100,800],[1500,3000,500,5000],[3000,5000,1000,9000],[7500,11000,2500,21000],[15000,17000,5000,37000]],
+      a: [[250,0,0,250],[1250,0,0,1250],[2500,0,0,2500],[8250,0,0,8250],[20000,0,0,20000]],
+      o: [[400,0,100,500],[2000,400,500,2900],[4000,1175,1000,6175],[10000,2675,2500,15175],[20000,7275,5000,32275]]
+    },
+    long_life_flexo: {
+      bName: "Wcoat LongLife Flexo", aName: "Apex Ultima Stretch", oName: "One True Flex",
+      b: [[250,400,100,750],[1250,3000,500,4750],[2500,5000,1000,8500],[6250,11000,2500,19750],[12500,17000,5000,34500]],
+      a: [[200,0,0,200],[1000,0,0,1000],[2000,0,0,2000],[5000,0,0,5000],[10000,0,0,10000]],
+      o: [[400,0,100,500],[2000,400,500,2900],[4000,1175,1000,6175],[10000,2675,2500,15175],[20000,7275,5000,32275]]
+    },
+    weathercoat_anti_dust: {
+      bName: "Wcoat Antidust", aName: "Apex Dustproof", oName: "Calista Neo Star Shyne",
+      b: [[100,200,200,500],[500,1000,1000,2500],[1000,3000,2000,6000],[2500,6000,5000,13500],[5000,11000,10000,26000]],
+      a: [[75,0,100,175],[375,0,500,875],[750,0,1000,1750],[1875,0,2500,4375],[3750,0,5000,8750]],
+      o: [[240,0,200,440],[1200,300,1000,2500],[2400,525,2000,4925],[6000,1525,5000,12525],[12000,2525,10000,24525]]
+    },
+    weathercoat_glow: {
+      bName: "Wcoat Glow", aName: "Apex Shyne", oName: "Calista Neo Star Shyne",
+      b: [[75,0,200,275],[375,0,1000,1375],[750,0,2000,2750],[1875,0,5000,6875],[3750,0,10000,13750]],
+      a: [[75,0,100,175],[375,0,500,875],[750,0,1000,1750],[1875,0,2500,4375],[3750,0,5000,8750]],
+      o: [[240,0,200,440],[1200,300,1000,2500],[2400,525,2000,4925],[6000,1525,5000,12525],[12000,2525,10000,24525]]
+    },
+    silk_glamor_dazzle: {
+      bName: "Silk Glamor Dazzle", aName: "Royale Glitz", oName: "One Pure Legend",
+      b: [[300,450,100,850],[1500,3250,500,5250],[3000,5500,1000,9500],[7500,12250,2500,22250],[15000,19000,5000,39000]],
+      a: [[250,0,100,350],[1250,0,500,1750],[2500,0,1000,3500],[8250,0,2500,10750],[20000,0,5000,25000]],
+      o: [[400,0,100,500],[2000,400,500,2900],[4000,1175,1000,6175],[10000,2675,2500,15175],[20000,7275,5000,32275]]
+    },
+    silk_glamor_soft_sheen: {
+      bName: "Silk Glamor", aName: "Royale", oName: "One Pure Elegance",
+      b: [[250,450,100,800],[1250,3250,500,5000],[2500,5500,1000,9000],[6250,12250,2500,21000],[12500,19000,5000,36500]],
+      a: [[200,0,100,300],[1000,0,500,1500],[2000,0,1000,3000],[5000,0,2500,7500],[10000,0,5000,15000]],
+      o: [[400,0,100,500],[2000,400,500,2900],[4000,1175,1000,6175],[10000,2675,2500,15175],[20000,7275,5000,32275]]
+    },
+    easy_clean: {
+      bName: "Easy Clean", aName: "Apcolite All Protek Shyne", oName: "Calista Ever Clear",
+      b: [[100,400,100,600],[500,2000,500,3000],[1000,5000,1000,7000],[2500,11000,2500,16000],[5000,21000,5000,31000]],
+      a: [[75,0,100,175],[375,0,500,875],[750,0,1000,1750],[1875,0,2500,4375],[3750,0,5000,8750]],
+      o: [[240,0,200,440],[1200,300,1000,2500],[2400,525,2000,4925],[6000,1525,5000,12525],[12000,2525,10000,24525]]
+    },
+    kolor_plus_glow: {
+      bName: "Kolor Plus", aName: "Apcolite Premium Emulsion", oName: "Calista Ever Wash",
+      b: [[75,100,200,375],[375,500,1000,1875],[750,1000,2000,3750],[1875,3500,5000,10375],[3750,5000,10000,18750]],
+      a: [[75,0,100,175],[375,0,500,875],[750,0,1000,1750],[1875,0,2500,4375],[3750,0,5000,8750]],
+      o: [[240,0,200,440],[1200,300,1000,2500],[2400,525,2000,4925],[6000,1525,5000,12525],[12000,2525,10000,24525]]
+    },
+    bison_glow: {
+      bName: "Bison Glow", aName: "Tractor Shyne", oName: "Style Color Smart Shine",
+      b: [[15,0,80,95],[75,400,400,875],[150,800,800,1750],[375,2400,2000,4775],[750,4800,4000,9550]],
+      a: [[15,0,80,95],[75,0,400,475],[150,0,800,950],[375,0,2000,2375],[750,0,4000,4750]],
+      o: [[60,0,50,110],[300,300,250,850],[600,500,500,1600],[1500,500,1250,3250],[3000,500,2500,6000]]
+    },
+    bison_acrylic_emulsion: {
+      bName: "Bison Emulsion", aName: "Tractor Emulsion", oName: "Style Color Smart",
+      b: [[15,0,80,95],[75,0,400,475],[150,0,800,950],[375,0,2000,2375],[750,0,4000,4750]],
+      a: [[15,0,80,95],[75,0,400,475],[150,0,800,950],[375,0,2000,2375],[750,0,4000,4750]],
+      o: [[60,0,50,110],[300,300,250,850],[600,500,500,1600],[1500,500,1250,3250],[3000,500,2500,6000]]
+    },
+    walmasta_glow: {
+      bName: "Walmasta Glow", aName: "Ace Shyne", oName: "Style Power Bright Shine",
+      b: [[15,0,80,95],[75,0,400,475],[150,0,800,950],[375,0,2000,2375],[750,0,4000,4750]],
+      a: [[15,0,80,95],[75,0,400,475],[150,0,800,950],[375,0,2000,2375],[750,0,4000,4750]],
+      o: [[60,0,60,120],[300,300,300,900],[600,500,600,1700],[1500,500,1500,3500],[3000,500,3000,6500]]
+    },
+    walmasta_emulsion: {
+      bName: "Walmasta", aName: "Ace", oName: "Style Power Bright",
+      b: [[15,0,80,95],[75,400,400,875],[150,800,800,1750],[375,2400,2000,4775],[750,4800,4000,9550]],
+      a: [[15,0,80,95],[75,0,400,475],[150,0,800,950],[375,0,2000,2375],[750,0,4000,4750]],
+      o: [[60,0,60,120],[300,300,300,900],[600,500,600,1700],[1500,500,1500,3500],[3000,500,3000,6500]]
+    }
+  };
+
+  function fmt(n){ return "₹" + Number(n).toLocaleString("en-IN"); }
+
+  window.renderEarningsSlab = function(key, idx){
+    const d = EARNINGS_DATA[key];
+    const container = document.getElementById("earningsContainer");
+    if(!d || !container) return;
+    const s = SLABS[idx];
+    const b = d.b[idx], a = d.a[idx], o = d.o[idx];
+    const diffA = b[3] - a[3], diffO = b[3] - o[3];
+
+    let edgeMsg = "";
+    if(diffA > 0 && diffO > 0){
+      edgeMsg = `Berger Advantage: +${fmt(diffA)} more than Asian & +${fmt(diffO)} more than Opus`;
+    } else if(diffA > 0){
+      edgeMsg = `Berger Advantage: +${fmt(diffA)} more than Asian`;
+    } else if(diffO > 0){
+      edgeMsg = `Berger Advantage: +${fmt(diffO)} more than Opus`;
+    }
+
+    const btns = SLABS.map((sl, i) =>
+      `<button type="button" class="slab-btn${i===idx?' active':''}" onclick="renderEarningsSlab('${key}',${i})">${sl.drums} Drum${sl.drums>1?'s':''}</button>`
+    ).join("");
+
+    container.innerHTML = `
+      <div class="section-title">Dealer Earnings Comparison (20L Drums)</div>
+      <div class="earn-box">
+        <div class="earn-head">
+          <span style="font-size:12px;font-weight:700;color:var(--muted);">Select Drum Slab:</span>
+          <span class="earn-vol">Volume: ${s.vol} Ltrs (${s.drums} × 20L)</span>
+        </div>
+        <div class="slab-bar">${btns}</div>
+        <div class="table-wrap">
+          <table class="earn-table">
+            <thead>
+              <tr>
+                <th>Brand / Product</th>
+                <th>Loyalty</th>
+                <th>Sell Out</th>
+                <th>Value Token</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="berger-row">
+                <td>Berger · ${d.bName}</td>
+                <td>${fmt(b[0])}</td>
+                <td>${fmt(b[1])}</td>
+                <td>${fmt(b[2])}</td>
+                <td>${fmt(b[3])}</td>
+              </tr>
+              <tr>
+                <td>Asian · ${d.aName}</td>
+                <td>${fmt(a[0])}</td>
+                <td>${fmt(a[1])}</td>
+                <td>${fmt(a[2])}</td>
+                <td><b>${fmt(a[3])}</b></td>
+              </tr>
+              <tr>
+Use code with caution.
+Opus · ${d.oName}
+${fmt(o)}
+${fmt(o)}
+${fmt(o)}
+${fmt(o)}
+${edgeMsg ? <div class="earn-edge">💰 ${edgeMsg}</div> : ''}
+* Annual Scheme and Consistency Bonus Extra
+
+`;
+};
+const origOpenProduct = window.openProduct;
+window.openProduct = function(key){
+origOpenProduct(key);
+if(EARNINGS_DATA[key]){
+const body = document.getElementById("productBody");
+const pdfBox = body.querySelector(".pdf-box");
+const div = document.createElement("div");
+div.id = "earningsContainer";
+if(pdfBox) body.insertBefore(div, pdfBox);
+else body.appendChild(div);
+renderEarningsSlab(key, 0);
+}
+};
+})();
 </body>
 </html>
